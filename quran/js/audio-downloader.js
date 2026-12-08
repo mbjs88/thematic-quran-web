@@ -2,14 +2,41 @@
 
 const SAFE_VERSE_LIMIT = 50;
 
+/* The English leg of a download: one narration file for the whole thematic
+ * section where there is one, the per-ayah audio otherwise.
+ *
+ * Narration reads the default translation, so a download that stitched Abdel
+ * Haleem's words on the page to Talal Itani's recording would be the wrong
+ * audio for the text the reader is looking at. The timings are loaded first
+ * rather than assumed: a bulk download can reach surahs the reader never
+ * opened, and without them queueFor() would quietly answer "no narration"
+ * and hand back the other translation's audio.
+ */
+async function translationLeg(surah, start, end, langCode) {
+    if (window.Narration && window.Narration.wanted()
+        && window.Narration.available() !== false) {
+        await window.Narration.load(surah);
+        const narrated = window.Narration.queueFor(surah, start, end);
+        if (narrated) {
+            return narrated.map(item => ({
+                type: 'translation', surah, verse: start, url: item.url
+            }));
+        }
+    }
+    const out = [];
+    for (let i = start; i <= end; i++) {
+        out.push({ type: 'translation', surah, verse: i, lang: langCode });
+    }
+    return out;
+}
+
 async function createStitchedAudioBlob(surah, start, end, reciterSlug, langCode, onProgress) {
     const filesToFetch = [];
     for (let i = start; i <= end; i++) {
         filesToFetch.push({ type: 'arabic', surah, verse: i, reciter: reciterSlug });
     }
-    for (let i = start; i <= end; i++) {
-        filesToFetch.push({ type: 'translation', surah, verse: i, lang: langCode });
-    }
+    (await translationLeg(surah, start, end, langCode))
+        .forEach(f => filesToFetch.push(f));
 
     const totalFiles = filesToFetch.length;
     const audioBuffers = [];
@@ -18,7 +45,8 @@ async function createStitchedAudioBlob(surah, start, end, reciterSlug, langCode,
 
     for (let i = 0; i < totalFiles; i++) {
         const file = filesToFetch[i];
-        const url = getAudioUrl(file.type, file.surah, file.verse, file.reciter, file.lang);
+        const url = file.url
+            || getAudioUrl(file.type, file.surah, file.verse, file.reciter, file.lang);
 
         try {
             const response = await fetch(url);
@@ -157,11 +185,10 @@ async function downloadBulkStitched(sections, reciterSlug, langCode, surahNameBa
                 filesToFetch.push({ type: 'arabic', surah: section.surah, verse: i, reciter: reciterSlug });
             }
         });
-        sections.forEach(section => {
-            for (let i = section.start; i <= section.end; i++) {
-                filesToFetch.push({ type: 'translation', surah: section.surah, verse: i, lang: langCode });
-            }
-        });
+        for (const section of sections) {
+            (await translationLeg(section.surah, section.start, section.end, langCode))
+                .forEach(f => filesToFetch.push(f));
+        }
 
         const totalFiles = filesToFetch.length;
         const audioBuffers = [];
@@ -169,7 +196,8 @@ async function downloadBulkStitched(sections, reciterSlug, langCode, surahNameBa
 
         for (let i = 0; i < totalFiles; i++) {
             const file = filesToFetch[i];
-            const url = getAudioUrl(file.type, file.surah, file.verse, file.reciter, file.lang);
+            const url = file.url
+                || getAudioUrl(file.type, file.surah, file.verse, file.reciter, file.lang);
 
             try {
                 const response = await fetch(url);

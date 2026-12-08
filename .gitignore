@@ -26,6 +26,30 @@ quran/.env.*
 !quran/.env.example
 !quran/.env.template
 
+# The site moved into quran/ (commit 25d26e5 "Reorganize root") and the rules
+# above were rewritten to match. Local-only files that were never tracked did
+# not move with it, so on any machine that had them before the reorg they are
+# still at the repo root -- where every quran/-prefixed rule above misses them
+# and `git add -A` would commit .env and .dev.vars. A pattern with no slash in
+# it matches a name at any depth, so these hold whichever layout a given
+# checkout has.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.env.example
+!.env.template
+!.dev.vars.example
+
+ABOUT_ME/
+admin/
+HACKATHON_SUBMISSION.md
+ACCESSIBILITY_ROADMAP.md
+Accessible_design_summary.md
+THEMATIC_LABELS_ROADMAP.md
+icons.pptx
+icons_2.pptx
+
 secrets/
 credentials/
 *.pem
@@ -75,3 +99,10 @@ quran/data/tafsir_raw/
 
 # Graphify code knowledge graph output (generated; regenerate with: graphify update .)
 graphify-out/
+
+# The narration prototype, superseded by the real site once Haleem and its
+# narration became the default (quran/js/narration.js). Kept locally as a
+# record; never deployed, since it is a frozen copy of an older index.html
+# and would serve a stale reader at /prototype.html.
+quran/prototype.html
+quran/js/prototype-narration.js

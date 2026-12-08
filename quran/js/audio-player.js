@@ -15,6 +15,13 @@ let nextPlayer = playerB;
 playerA.preload = 'auto';
 playerB.preload = 'auto';
 
+// The two players and the queue are file-local, and the word highlighter in
+// narration.js needs to read the live one about twenty times a second. Two
+// accessors rather than globals for the players themselves, so nothing
+// outside this file can retarget or pause them behind its back.
+window.narrationPlayer = function () { return currentPlayer; };
+window.narrationItem = function () { return playQueue[queueIndex] || null; };
+
 // Attach Listeners to BOTH players
 [playerA, playerB].forEach(p => {
     p.addEventListener('ended', onTrackEnded);
@@ -42,13 +49,28 @@ document.addEventListener('speed-changed', (e) => {
     if (type === 'arabic' && isArabicGroup) {
         playerA.playbackRate = parseFloat(speed);
         playerB.playbackRate = parseFloat(speed);
-    } else if (type === 'translation' && currentType === 'translation') {
+    } else if (type === 'translation'
+               && (currentType === 'translation' || currentType === 'narration')) {
         playerA.playbackRate = parseFloat(speed);
         playerB.playbackRate = parseFloat(speed);
     }
 });
 
 function playSession(surah, start, end, targetVerse = null, targetType = null, options = {}) {
+    // The English narration is one file per thematic section, so its timings
+    // have to be in hand before the queue can be built. loadSurah fetches
+    // them when the surah is opened; this covers the first play racing that
+    // fetch, and gives up after one attempt so a surah with no narration
+    // falls through to the per-ayah audio instead of looping.
+    if (!options._narrationTried && window.Narration && window.Narration.wanted()
+        && window.Narration.available() !== false && !window.Narration.ready(surah)) {
+        window.Narration.load(surah).then(() => {
+            playSession(surah, start, end, targetVerse, targetType,
+                Object.assign({}, options, { _narrationTried: true }));
+        });
+        return;
+    }
+
     stopAllAudio();
     window.pendingSession = { surah, start, end };
     playQueue = [];
@@ -76,14 +98,28 @@ function playSession(surah, start, end, targetVerse = null, targetType = null, o
         playQueue.push({ url: arabicBaseURL + `${sPad}${aPad}.mp3`, verse: i, type: 'arabic' });
     }
 
-    for (let i = start; i <= end; i++) {
-        const transUrl = getTranslationUrl(surah, i, transValue);
-        playQueue.push({ url: transUrl, verse: i, type: 'translation' });
+    // The English leg: one narration file for the whole section (two or three
+    // where the section ran long enough to be cut), or the per-ayah audio for
+    // every other translation. Same queue, same players, same speed control.
+    const narrated = window.Narration ? window.Narration.queueFor(surah, start, end) : null;
+    if (narrated) {
+        narrated.forEach(item => playQueue.push(item));
+    } else {
+        for (let i = start; i <= end; i++) {
+            const transUrl = getTranslationUrl(surah, i, transValue);
+            playQueue.push({ url: transUrl, verse: i, type: 'translation' });
+        }
     }
 
     // TARGET JUMP LOGIC
     if (targetVerse !== null && targetType !== null) {
-        const foundIndex = playQueue.findIndex(item => item.verse === targetVerse && item.type === targetType);
+        // targetPart narrows the match to one narration file. A section's
+        // narration is a handful of items that all carry the same verse, so
+        // without it a click on a word in the second part would start the
+        // first.
+        const foundIndex = playQueue.findIndex(item =>
+            item.verse === targetVerse && item.type === targetType
+            && (options.targetPart == null || item.part === options.targetPart));
         if (foundIndex !== -1) {
             queueIndex = foundIndex;
             const typeLabel = targetType === 'arabic' ? 'Arabic' : 'Translation';
@@ -153,7 +189,7 @@ function loadTrackIntoPlayer(player, index) {
 
     // Set Speed
     let speed = 1.0;
-    if (item.type === 'translation') {
+    if (item.type === 'translation' || item.type === 'narration') {
         speed = parseFloat(localStorage.getItem('translationSpeed') || "1.0");
     } else {
         speed = parseFloat(localStorage.getItem('arabicSpeed') || "1.0");
@@ -228,6 +264,9 @@ function emitVerseChanged(index) {
     console.log(`Playing [${index}]: ${trackItem.type}`);
 
     if (trackItem.type === 'arabic' || trackItem.type === 'translation') {
+        // A narration part spans many verses, so there is no one verse to
+        // announce here; narration.js fires verse-changed as the highlight
+        // crosses from one ayah into the next.
         const event = new CustomEvent('verse-changed', {
             detail: { surah: currentSectionScope.surah, verse: trackItem.verse, type: trackItem.type }
         });

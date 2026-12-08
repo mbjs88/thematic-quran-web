@@ -4,9 +4,22 @@ const UI_KEYS = {
     SURAH_NO: 'surah_no',
     AYAH_NO: 'ayah_no_surah',
     ARABIC: 'ayah_ar',
+    // ENGLISH holds the default translation, M.A.S. Abdel Haleem. Everything
+    // that just wants "the English" -- sharing, downloads, the video
+    // exporter, the SEO description -- reads it and gets Haleem. Talal
+    // Itani's translation is still here under its own key and is rendered
+    // when the reader picks it; neither is copied over the other.
     ENGLISH: 'ayah_en',
+    ENGLISH_ITANI: 'ayah_en_itani',
     URDU: 'urdu_translation'
 };
+
+// Which verse field the chosen translation reads from.
+function translationKey(value) {
+    if (value === 'ur') return UI_KEYS.URDU;
+    if (value === 'en') return UI_KEYS.ENGLISH_ITANI;
+    return UI_KEYS.ENGLISH;
+}
 
 // HELPER: Convert English Digits to Arabic Numerals (123 -> ١٢٣)
 function toArabicNumerals(n) {
@@ -220,8 +233,9 @@ function createCard(surahNum, start, end, data) {
             // Construct Text Payload
             let arabicText = "";
             let transText = "";
-            const isUrdu = (document.getElementById('languageSelect')?.value === 'ur');
-            const textKey = isUrdu ? UI_KEYS.URDU : UI_KEYS.ENGLISH;
+            const langValue = document.getElementById('languageSelect')?.value;
+            const isUrdu = (langValue === 'ur');
+            const textKey = translationKey(langValue);
 
             data.forEach(v => {
                 const num = v[UI_KEYS.AYAH_NO];
@@ -430,7 +444,7 @@ function createCard(surahNum, start, end, data) {
     // --- TRANSLATION RENDER ---
     const selectedLang = document.getElementById('languageSelect') ? document.getElementById('languageSelect').value : 'en';
     const isUrdu = selectedLang === 'ur';
-    const textKey = isUrdu ? UI_KEYS.URDU : UI_KEYS.ENGLISH;
+    const textKey = translationKey(selectedLang);
 
     const transDiv = document.createElement('div');
     if (isUrdu) transDiv.setAttribute('dir', 'rtl'); // Ensure Urdu is also RTL
@@ -696,7 +710,7 @@ const WELCOME_PAGE_HTML = `
                 The Qur’an is meant to be recited and understood.
             </p>
             <p>
-                Thematic Qur’an is a guided Qur’an audio experience that pairs beautiful Arabic recitation with clear English narration, based on Talal Itani’s translation — so you can follow the meaning without breaking your focus.
+                Thematic Qur’an is a guided Qur’an audio experience that pairs beautiful Arabic recitation with clear English narration, read from M.A.S. Abdel Haleem’s translation — so you can follow the meaning without breaking your focus.
             </p>
             <p>
                 Ayahs are grouped into connected listening journeys, bringing verses together in a way that helps you understand both the <span class="text-[#56A3A6] font-bold">meaning</span> and the <span class="text-[#56A3A6] font-bold">context</span> of what you’re hearing.
@@ -786,7 +800,7 @@ const WELCOME_PAGE_HTML = `
                         <span class="material-symbols-outlined text-[#56A3A6] transform group-open:rotate-180 transition-transform">expand_more</span>
                     </summary>
                     <div class="px-6 pb-6 text-white/70 leading-relaxed text-sm">
-                        English narration is based on Talal Itani’s translation.
+                        M.A.S. Abdel Haleem’s translation, which is also what the English narration reads. Talal Itani’s <em>Quran in Modern English</em> can be chosen instead.
                     </div>
                 </details>
                 <details class="group bg-white/5 rounded-xl border border-white/5 open:bg-white/10 transition-all duration-300">
@@ -805,7 +819,7 @@ const WELCOME_PAGE_HTML = `
                         <span class="material-symbols-outlined text-[#56A3A6] transform group-open:rotate-180 transition-transform">expand_more</span>
                     </summary>
                     <div class="px-6 pb-6 text-white/70 leading-relaxed text-sm">
-                        <p>We rely strictly on established and authentic Quran translations. The English narration utilizes the translation by Talal Itani, while the structural pacing draws from widely acclaimed academic sources. We do not invent new translations or exegeses; we simply curate the audio presentation to make the timeless message of the Qur'an more accessible for daily reflection and Tadabbur.</p>
+                        <p>We rely strictly on established and authentic Quran translations. The English narration reads M.A.S. Abdel Haleem’s translation, with Talal Itani’s available as an alternative, while the structural pacing draws from widely acclaimed academic sources. We do not invent new translations or exegeses; we simply curate the audio presentation to make the timeless message of the Qur'an more accessible for daily reflection and Tadabbur.</p>
                     </div>
                 </details>
                 <details class="group bg-white/5 rounded-xl border border-white/5 open:bg-white/10 transition-all duration-300">

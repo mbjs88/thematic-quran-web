@@ -1,0 +1,8 @@
+# Never commit the speech model: ~487 MB, and re-downloadable in one command
+# (see MODEL_URL in whisperalign.py).
+models/
+
+# Rendered audio, sidecars and the generated harness page. Regenerable, and
+# the mp3s run to tens of MB. Audio for the live site lives in Cloudflare R2,
+# not in git -- same rule as data/audio/.
+out/

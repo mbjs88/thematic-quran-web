@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the long sections</title>
+<style>
+  :root {
+    --bg: #11100e;
+    --card: #1a1917;
+    --card-2: #211f1c;
+    --line: #322f2a;
+    --ink: #ece7df;
+    --ink-dim: #9e968a;
+    --ink-faint: #6b655c;
+    --gold: #c9a227;
+    --gold-soft: #3a3016;
+    --good: #6fa860;
+    --warn: #c96a3a;
+    --cut: #c9a227;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    padding-bottom: 6rem;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.25rem; }
+
+  /* ---- top bar ------------------------------------------------------- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(17,16,14,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar { display: flex; align-items: center; gap: .7rem; padding: .8rem 0; }
+  .bar h1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h1 { font-size: 1.05rem; margin: 0; font-weight: 600; letter-spacing: .01em; }
+  h1 small { color: var(--ink-faint); font-weight: 400; margin-left: .5rem; }
+  .spacer { flex: 1 }
+  .counts { font-variant-numeric: tabular-nums; color: var(--ink-dim); font-size: .82rem;
+            white-space: nowrap; flex: 0 0 auto; }
+  .counts b { color: var(--ink); }
+  button {
+    font: inherit; font-size: .83rem; white-space: nowrap;
+    color: var(--ink); background: var(--card-2);
+    border: 1px solid var(--line); border-radius: 7px;
+    padding: .42rem .72rem; cursor: pointer;
+  }
+  button:hover { border-color: var(--ink-faint); }
+  button.primary { background: var(--gold); border-color: var(--gold); color: #1b1608; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: transparent; }
+
+  /* ---- section cards ------------------------------------------------- */
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; margin: 1.1rem 0; overflow: hidden;
+  }
+  .card.decided { border-color: #4a4433; }
+  .chead {
+    display: flex; align-items: center; gap: .8rem;
+    padding: .8rem 1rem; border-bottom: 1px solid var(--line);
+    background: var(--card-2); flex-wrap: wrap;
+  }
+  .ref { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meta { color: var(--ink-faint); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .pill {
+    font-size: .72rem; padding: .16rem .5rem; border-radius: 99px;
+    border: 1px solid var(--line); color: var(--ink-dim);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .pill.ok  { color: var(--good);  border-color: #33492e; background: #1b241a; }
+  .pill.hot { color: var(--warn);  border-color: #4d3022; background: #251813; }
+
+  audio { height: 30px; width: 236px; }
+
+  /* ---- why this cut ------------------------------------------------- */
+  .why {
+    display: flex; gap: .7rem; align-items: baseline;
+    padding: .6rem 1rem .65rem; border-bottom: 1px solid var(--line);
+    background: #16150f;
+  }
+  .why p { margin: 0; font-size: .84rem; line-height: 1.55; color: var(--ink-dim); }
+  .basis {
+    flex: 0 0 auto; font-size: .68rem; letter-spacing: .04em;
+    text-transform: uppercase; padding: .18rem .45rem; border-radius: 4px;
+    white-space: nowrap;
+  }
+  .basis.tafsir  { color: #d9bf66; background: #2b2412; border: 1px solid #4a3d18; }
+  .basis.reading { color: #8fa4b8; background: #16202a; border: 1px solid #2b3b4a; }
+
+  /* ---- ayah rows ----------------------------------------------------- */
+  .ayat { padding: .3rem 0 .6rem; }
+  .ayah { display: flex; gap: .8rem; padding: .5rem 1rem; align-items: baseline; }
+  .anum {
+    flex: 0 0 2.6rem; text-align: right; color: var(--gold);
+    font-size: .78rem; font-variant-numeric: tabular-nums; padding-top: .22rem;
+  }
+  .atext {
+    font-family: ui-serif, Georgia, "Iowan Old Style", serif;
+    font-size: 1.02rem; line-height: 1.62; color: var(--ink);
+  }
+  .adur { flex: 0 0 3rem; text-align: right; color: var(--ink-faint);
+          font-size: .74rem; font-variant-numeric: tabular-nums; padding-top: .3rem; }
+
+  /* ---- the cut dividers ---------------------------------------------- */
+  .cutrow { display: flex; align-items: center; gap: .55rem; padding: .1rem 1rem .1rem 3.4rem; }
+  .cutrow.mid { padding-left: 5.2rem; }
+  .cutbtn {
+    display: flex; align-items: center; gap: .5rem;
+    flex: 1; text-align: left;
+    border: 1px dashed var(--line); background: transparent;
+    color: var(--ink-faint); border-radius: 7px; padding: .3rem .6rem;
+    font-size: .76rem; font-variant-numeric: tabular-nums;
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  .cutbtn:hover { border-color: var(--gold); color: var(--ink-dim); }
+  .cutbtn .ic { font-size: .9rem; opacity: .55; }
+  .cutbtn.on {
+    border-style: solid; border-color: var(--cut);
+    background: var(--gold-soft); color: var(--ink);
+  }
+  .cutbtn.on .ic { opacity: 1; }
+  .cutbtn.nopause { border-color: #4d3022; }
+  .tag { font-size: .7rem; padding: .08rem .38rem; border-radius: 4px; }
+  .tag.rec { color: #1b1608; background: var(--gold); font-weight: 600; }
+  .tag.mid { color: #8fa4b8; border: 1px solid #2b3b4a; }
+  /* The shortest-route marker is deliberately quiet: it is there to be
+     compared against, not followed. */
+  .tag.dur { color: var(--ink-faint); border: 1px solid var(--line); }
+  .cutbtn .lead {
+    font-family: ui-serif, Georgia, serif; font-style: italic;
+    color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; max-width: 30rem;
+  }
+  .cutbtn.on .lead { color: var(--ink-dim); }
+  .hear {
+    flex: 0 0 auto; font-size: .72rem; padding: .26rem .5rem;
+    color: var(--ink-dim);
+  }
+  .suggest { color: var(--gold); opacity: .85; }
+
+  /* ---- pieces readout ------------------------------------------------ */
+  .pieces {
+    display: flex; gap: .4rem; flex-wrap: wrap;
+    padding: .55rem 1rem .8rem 1rem; border-top: 1px solid var(--line);
+  }
+  .piece {
+    font-size: .74rem; padding: .22rem .55rem; border-radius: 6px;
+    background: #1e2a1b; border: 1px solid #33492e; color: #a8c79c;
+    font-variant-numeric: tabular-nums;
+  }
+  .piece.hot { background: #2a1a14; border-color: #4d3022; color: #d79a74; }
+  .piece .pt { color: var(--ink-faint); }
+
+  /* ---- footer -------------------------------------------------------- */
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: rgba(17,16,14,.96); border-top: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .fbar { display: flex; align-items: center; gap: .8rem; padding: .7rem 0; }
+  .status { color: var(--ink-faint); font-size: .8rem; }
+  .status.ok { color: var(--good); }
+  .status.err { color: var(--warn); }
+  textarea {
+    width: 100%; min-height: 8rem; margin: .6rem 0 0;
+    background: #0c0b0a; color: var(--ink-dim); border: 1px solid var(--line);
+    border-radius: 8px; padding: .7rem; font: 12px/1.6 ui-monospace, Menlo, monospace;
+    resize: vertical; display: none;
+  }
+  textarea.show { display: block; }
+  .intro { color: var(--ink-dim); font-size: .88rem; margin: 1.3rem 0 .4rem; max-width: 62ch; }
+  .intro b { color: var(--ink); font-weight: 600; }
+  .legend { color: var(--ink-faint); font-size: .78rem; margin: .5rem 0 1.4rem; }
+  .legend span { margin-right: 1.1rem; white-space: nowrap; }
+  .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px;
+        vertical-align: -1px; margin-right: .3rem; }
+</style>
+</head>
+<body>
+
+<header><div class="wrap bar">
+  <h1>Split the long sections <small id="sub">loading…</small></h1>
+  <div class="spacer"></div>
+  <div class="counts" id="counts"></div>
+  <button class="ghost" id="acceptAll">Recommended</button>
+  <button class="ghost" id="midAll">Midpoints</button>
+  <button class="ghost" id="clearAll">Clear</button>
+</div></header>
+
+<div class="wrap">
+  <p class="intro">
+    Every section here runs over <b id="lim">120</b> seconds. Each one is
+    pre-cut where <b>the passage changes subject</b>, with the reason given
+    under its heading. <b id="ntaf">—</b> of the <b id="nall">—</b> are checked
+    against al-Biqa'i's <i>Nazm al-Durar</i>, the classical commentary on how
+    the Qur'an's passages cohere; his reading moved three of my cuts
+    (4:156, 15:39, 37:21 all turned out to continue what precedes them) and
+    confirmed the rest. The others are my own structural reading of the Abdel
+    Haleem text, marked as such.
+  </p>
+  <p class="intro">
+    Click any dashed divider to move a cut; <b>Hear</b> plays three seconds
+    either side so you can check the junction before committing. Cuts land at
+    the midpoint of a measured pause, so nothing is clipped — and the audio is
+    copied, not re-rendered, so the prosody you approved stays exactly as it is.
+    <b>Midpoints</b> in the toolbar swaps in the purely mechanical split for
+    comparison.
+  </p>
+  <p class="legend">
+    <span><i class="sw" style="background:var(--gold)"></i>chosen cut</span>
+    <span><i class="sw" style="background:#33492e"></i>piece under the limit</span>
+    <span><i class="sw" style="background:#4d3022"></i>piece still over</span>
+    <span>· <b>no pause</b> means no measurable silence there — cutting would risk clipping a word</span>
+  </p>
+  <div id="list"></div>
+</div>
+
+<footer><div class="wrap fbar">
+  <button class="primary" id="save">Save decisions</button>
+  <button class="ghost" id="copy">Copy for Claude</button>
+  <button class="ghost" id="toggle">Show text</button>
+  <div class="spacer"></div>
+  <div class="status" id="status"></div>
+</div>
+<div class="wrap"><textarea id="out" readonly spellcheck="false"></textarea></div>
+</footer>
+
+<script>
+const LIST = document.getElementById('list');
+const fmt = s => (s >= 60 ? Math.floor(s/60) + 'm' + String(Math.round(s%60)).padStart(2,'0') : Math.round(s) + 's');
+let MAN = null;
+// picks[key] = Map(cutTime -> boundary object)
+const picks = Object.create(null);
+
+fetch('out/_splits/manifest.json')
+  .then(r => r.json())
+  .then(m => { MAN = m; init(); })
+  .catch(e => { document.getElementById('sub').textContent = 'could not load manifest: ' + e; });
+
+function init() {
+  document.getElementById('lim').textContent = MAN.limit;
+  document.getElementById('nall').textContent = MAN.count;
+  document.getElementById('ntaf').textContent =
+    MAN.sections.filter(s => s.rec.by === 'tafsir').length;
+  document.getElementById('sub').textContent =
+    MAN.count + ' sections over ' + MAN.limit + 's · ' +
+    fmt(MAN.sections.reduce((a, s) => a + s.duration, 0)) + ' of audio';
+  for (const s of MAN.sections) {
+    picks[s.key] = new Map();
+    load(s, 'rec');
+    LIST.appendChild(card(s));
+  }
+  refresh();
+}
+
+// Fill a section's picks from either the content recommendation or the
+// shortest-route midpoint, so the two can be swapped and compared.
+function load(s, which) {
+  picks[s.key].clear();
+  const cuts = which === 'rec'
+    ? s.rec.cuts
+    : s.auto.map(a => (s.bounds.find(x => x.after === a && !x.mid) || {}).cut);
+  for (const c of cuts) {
+    const b = s.bounds.find(x => x.cut === c);
+    if (b) picks[s.key].set(b.cut, b);
+  }
+}
+
+/* ---- one section --------------------------------------------------- */
+function card(s) {
+  const el = document.createElement('section');
+  el.className = 'card';
+  el.dataset.key = s.key;
+
+  const head = document.createElement('div');
+  head.className = 'chead';
+  head.innerHTML =
+    '<span class="ref">' + s.surah + ':' + s.start + '-' + s.end + '</span>' +
+    '<span class="meta">' + fmt(s.duration) + ' · ' + s.words + ' words · ' + s.wpm + ' wpm</span>';
+  const audio = document.createElement('audio');
+  audio.controls = true; audio.preload = 'none'; audio.src = s.audio;
+  head.appendChild(audio);
+  const sp = document.createElement('div'); sp.className = 'spacer'; head.appendChild(sp);
+  const pill = document.createElement('span'); pill.className = 'pill'; head.appendChild(pill);
+  el.appendChild(head);
+
+  const why = document.createElement('div');
+  why.className = 'why';
+  const tag = document.createElement('span');
+  tag.className = 'basis ' + s.rec.by;
+  tag.textContent = s.rec.by === 'tafsir' ? "al-Biqa'i" : 'my reading';
+  tag.title = s.rec.by === 'tafsir'
+    ? "Checked against Nazm al-Durar, al-Biqa'i's commentary on how the Qur'an's passages cohere"
+    : 'My structural reading of the Abdel Haleem text; no tafsir consulted for this boundary';
+  const txt = document.createElement('p');
+  txt.textContent = s.rec.why;
+  why.appendChild(tag); why.appendChild(txt);
+  el.appendChild(why);
+
+  const body = document.createElement('div');
+  body.className = 'ayat';
+  for (const a of s.ayat) {
+    const row = document.createElement('div');
+    row.className = 'ayah';
+    row.innerHTML = '<div class="anum">' + s.surah + ':' + a.a + '</div>' +
+                    '<div class="atext"></div>' +
+                    '<div class="adur">' + fmt(a.t1 - a.t0) + '</div>';
+    row.querySelector('.atext').textContent = a.text;
+    body.appendChild(row);
+
+    // Mid-ayah candidates sit under the ayah they cut into; ayah boundaries
+    // sit after it. Both read in time order that way.
+    for (const b of s.bounds.filter(x => x.mid && x.after === a.a)) {
+      body.appendChild(divider(s, b, audio, true));
+    }
+    const edge = s.bounds.find(x => !x.mid && x.after === a.a);
+    if (edge) body.appendChild(divider(s, edge, audio, false));
+  }
+  el.appendChild(body);
+
+  const pieces = document.createElement('div');
+  pieces.className = 'pieces';
+  el.appendChild(pieces);
+  return el;
+}
+
+function divider(s, b, audio, mid) {
+  const row = document.createElement('div');
+  row.className = 'cutrow' + (mid ? ' mid' : '');
+
+  const btn = document.createElement('button');
+  btn.className = 'cutbtn';
+  btn.dataset.cut = b.cut;
+  const isRec = s.rec.cuts.includes(b.cut);
+  const isDur = !b.mid && s.auto.includes(b.after) && !isRec;
+  const label = mid
+    ? 'cut inside ' + s.surah + ':' + b.after
+    : 'cut after ' + s.surah + ':' + b.after;
+  btn.innerHTML =
+    '<span class="ic">✂</span>' +
+    '<span>' + label + ' · ' + fmt(b.cut) + '</span>' +
+    '<span>' + (b.pause > 0
+        ? b.pause.toFixed(2) + 's pause'
+        : '<b style="color:var(--warn)">no pause</b>') + '</span>' +
+    (isRec ? '<span class="tag rec">recommended</span>' : '') +
+    (isDur ? '<span class="tag dur">shortest route</span>' : '') +
+    (mid  ? '<span class="tag mid">inside the verse</span>' : '') +
+    '<span class="lead"></span>';
+  if (!b.pause) btn.classList.add('nopause');
+  if (b.upto) btn.querySelector('.lead').textContent = '…' + b.upto;
+  btn.onclick = () => {
+    const m = picks[s.key];
+    if (m.has(b.cut)) m.delete(b.cut); else m.set(b.cut, b);
+    refresh();
+  };
+  row.appendChild(btn);
+
+  const hear = document.createElement('button');
+  hear.className = 'hear';
+  hear.textContent = 'Hear';
+  hear.onclick = e => { e.stopPropagation(); junction(audio, b.cut); };
+  row.appendChild(hear);
+  return row;
+}
+
+/* ---- play across a cut --------------------------------------------- */
+let stopAt = null;
+function junction(audio, cut) {
+  document.querySelectorAll('audio').forEach(a => { if (a !== audio) a.pause(); });
+  stopAt = cut + 3;
+  audio.currentTime = Math.max(0, cut - 3);
+  audio.play();
+}
+document.addEventListener('timeupdate', e => {
+  if (e.target.tagName === 'AUDIO' && stopAt !== null && e.target.currentTime >= stopAt) {
+    e.target.pause(); stopAt = null;
+  }
+}, true);
+
+/* ---- pieces from the chosen cuts ----------------------------------- */
+function piecesOf(s) {
+  // Which ayat a piece covers comes from each cut's `after` field, never from
+  // comparing times. A cut sits at the midpoint of a pause, which is up to a
+  // couple of seconds off the aligned boundary it belongs to, so time
+  // comparison marks clean ayah-boundary cuts as straddling when they are not.
+  const cs = [...picks[s.key].values()].sort((a, b) => a.cut - b.cut);
+  const out = [];
+  let t0 = 0, i = 0, openPart = false;
+  for (const c of cs) {
+    const j = s.ayat.findIndex(a => a.a === c.after);
+    out.push({
+      t0, t1: c.cut, dur: c.cut - t0,
+      from: s.ayat[i].a, to: s.ayat[c.mid ? j : j].a,
+      partial: openPart || !!c.mid
+    });
+    t0 = c.cut;
+    // A mid-ayah cut leaves that same ayah open into the next piece.
+    i = c.mid ? j : Math.min(j + 1, s.ayat.length - 1);
+    openPart = !!c.mid;
+  }
+  out.push({
+    t0, t1: s.duration, dur: s.duration - t0,
+    from: s.ayat[i].a, to: s.ayat[s.ayat.length - 1].a,
+    partial: openPart
+  });
+  return out;
+}
+
+function refresh() {
+  let decided = 0, over = 0, cuts = 0;
+  for (const s of MAN.sections) {
+    const el = LIST.querySelector('[data-key="' + s.key + '"]');
+    const chosen = picks[s.key];
+    cuts += chosen.size;
+    if (chosen.size) decided++;
+
+    el.classList.toggle('decided', chosen.size > 0);
+    el.querySelectorAll('.cutbtn').forEach(b =>
+      b.classList.toggle('on', chosen.has(parseFloat(b.dataset.cut))));
+
+    const ps = piecesOf(s);
+    const hot = ps.filter(p => p.dur > MAN.limit).length;
+    if (hot) over++;
+
+    const pill = el.querySelector('.pill');
+    pill.className = 'pill ' + (hot ? 'hot' : (chosen.size ? 'ok' : ''));
+    pill.textContent = chosen.size === 0
+      ? 'whole · ' + fmt(s.duration)
+      : ps.length + ' pieces · longest ' + fmt(Math.max(...ps.map(p => p.dur)));
+
+    const box = el.querySelector('.pieces');
+    box.innerHTML = '';
+    ps.forEach((p, i) => {
+      const d = document.createElement('span');
+      d.className = 'piece' + (p.dur > MAN.limit ? ' hot' : '');
+      const range = p.from === p.to ? s.surah + ':' + p.from
+                                    : s.surah + ':' + p.from + '-' + p.to;
+      d.innerHTML = (i + 1) + '. ' + range + (p.partial ? ' <span class="pt">part</span> ' : ' ') +
+                    '<b>' + fmt(p.dur) + '</b>';
+      box.appendChild(d);
+    });
+  }
+  document.getElementById('counts').innerHTML =
+    '<b>' + decided + '</b>/' + MAN.count + ' with cuts · <b>' + cuts + '</b> cuts · ' +
+    (over ? '<b style="color:var(--warn)">' + over + ' still over</b>'
+          : '<b style="color:var(--good)">all under ' + MAN.limit + 's</b>');
+  document.getElementById('out').value = text();
+}
+
+/* ---- what gets handed back ----------------------------------------- */
+function payload() {
+  return {
+    limit: MAN.limit,
+    decided_at: new Date().toISOString(),
+    sections: MAN.sections.map(s => ({
+      key: s.key, duration: s.duration,
+      recommended: s.rec.cuts, basis: s.rec.by, why: s.rec.why,
+      // True when the user left the recommendation alone, so I can tell at a
+      // glance which ones they actually moved.
+      kept: JSON.stringify([...picks[s.key].keys()].sort((a, b) => a - b))
+            === JSON.stringify([...s.rec.cuts].sort((a, b) => a - b)),
+      cuts: [...picks[s.key].values()].sort((a, b) => a.cut - b.cut).map(b => ({
+        after_ayah: b.after, mid_ayah: !!b.mid,
+        cut: b.cut, pause: b.pause, aligned: b.t
+      })),
+      pieces: piecesOf(s).map(p => ({
+        from: p.from, to: p.to, partial: p.partial,
+        t0: +p.t0.toFixed(2), t1: +p.t1.toFixed(2), dur: +p.dur.toFixed(2)
+      }))
+    }))
+  };
+}
+
+function text() {
+  let moved = 0;
+  const L = [];
+  for (const s of MAN.sections) {
+    const cs = [...picks[s.key].values()].sort((a, b) => a.cut - b.cut);
+    const same = JSON.stringify(cs.map(c => c.cut))
+               === JSON.stringify([...s.rec.cuts].sort((a, b) => a - b));
+    if (!same) moved++;
+    if (!cs.length) { L.push(s.key + ': KEEP WHOLE  (' + fmt(s.duration) + ')  [changed]'); continue; }
+    L.push(s.key + ': ' + cs.map(b =>
+      (b.mid ? 'inside ' : 'after ') + s.surah + ':' + b.after + ' @' + b.cut.toFixed(2) + 's'
+    ).join(' | ') + '  -> ' + piecesOf(s).map(p => fmt(p.dur)).join(' + ')
+      + (same ? '' : '  [changed]'));
+  }
+  return ['# split decisions — ' + MAN.count + ' sections over ' + MAN.limit + 's',
+          '# ' + moved + ' changed from the recommendation, '
+               + (MAN.count - moved) + ' kept', ''].concat(L).join('\n');
+}
+
+/* ---- buttons -------------------------------------------------------- */
+const status = document.getElementById('status');
+function say(msg, kind) { status.className = 'status ' + (kind || ''); status.textContent = msg; }
+
+document.getElementById('acceptAll').onclick = () => {
+  MAN.sections.forEach(s => load(s, 'rec'));
+  refresh(); say('back to the content recommendation');
+};
+document.getElementById('midAll').onclick = () => {
+  MAN.sections.forEach(s => load(s, 'auto'));
+  refresh(); say('showing the shortest route — pause nearest the midpoint, content ignored');
+};
+document.getElementById('clearAll').onclick = () => {
+  for (const s of MAN.sections) picks[s.key].clear();
+  refresh(); say('all cuts cleared');
+};
+document.getElementById('toggle').onclick = e => {
+  const t = document.getElementById('out');
+  t.classList.toggle('show');
+  e.target.textContent = t.classList.contains('show') ? 'Hide text' : 'Show text';
+};
+document.getElementById('copy').onclick = () => {
+  navigator.clipboard.writeText(text())
+    .then(() => say('copied — paste it into the chat', 'ok'))
+    .catch(() => { document.getElementById('out').classList.add('show'); say('select the text below and copy', 'err'); });
+};
+document.getElementById('save').onclick = () => {
+  say('saving…');
+  fetch('/_splits/save', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload())
+  }).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(() => say('saved — tell Claude you are done', 'ok'))
+    .catch(err => say('save failed (' + err + ') — use Copy for Claude instead', 'err'));
+};
+</script>
+</body>
+</html>

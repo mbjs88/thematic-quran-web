@@ -7,6 +7,7 @@ const CONSTANTS = {
     KEY_AYAH_NO: 'ayah_no_surah',
     KEY_ARABIC: 'ayah_ar',
     KEY_ENGLISH: 'ayah_en',
+    KEY_ENGLISH_ITANI: 'ayah_en_itani',
     KEY_URDU: 'urdu_translation',
     KEY_SURAH_MEANING: 'surah_name_en',
     KEY_SURAH_LATIN: 'surah_name_roman'
@@ -254,6 +255,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function loadPreferences() {
+    // Which translation to read and hear. Unset means the default, Abdel
+    // Haleem, which is the first option in the markup; a saved value is only
+    // honoured if that option still exists, so retiring one cannot leave a
+    // reader stuck on a translation the site no longer has.
+    const savedTrans = localStorage.getItem('translationChoice');
+    const transSel = document.getElementById('languageSelect');
+    if (savedTrans && transSel
+        && Array.from(transSel.options).some(o => o.value === savedTrans)) {
+        transSel.value = savedTrans;
+    }
+
     const savedFont = localStorage.getItem('arabicFont');
     if (savedFont && document.getElementById('fontSelect')) document.getElementById('fontSelect').value = savedFont;
 
@@ -685,6 +697,7 @@ function setupGlobalEventListeners() {
     setupSpeedControl('transSpeedControls', 'translation');
 
     document.getElementById('languageSelect').addEventListener('change', (e) => {
+        localStorage.setItem('translationChoice', e.target.value);
         loadContent(parseInt(document.getElementById('surahSelect').value));
         sendAnalyticsEvent('setting_changed', { category: 'visual', name: 'translation_language', value: e.target.value });
     });

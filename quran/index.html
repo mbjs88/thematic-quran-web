@@ -16,7 +16,7 @@
     <meta name="description"
         content="Listen to the Qur’an in paragraphs. Arabic recitation paired with English translation. Filter every passage by theme: people, prayers, divine attributes, and more. Free, built on Quran.com.">
     <meta name="keywords"
-        content="Quran, Qur'an, Quran audio, listen to Quran, Quran English translation, thematic Quran, Quran by theme, Quran webapp, Talal Itani, Quran paragraphs, Quran study, Tadabbur">
+        content="Quran, Qur'an, Quran audio, listen to Quran, Quran English translation, thematic Quran, Quran by theme, Quran webapp, Abdel Haleem, Talal Itani, Quran paragraphs, Quran study, Tadabbur">
     <link rel="canonical" href="https://www.thematicquran.com/">
 
     <meta name="theme-color" content="#12101C">
@@ -486,7 +486,7 @@
                     <h2 class="text-2xl md:text-3xl font-['Forum'] text-white text-center mb-10 tracking-wide">Sources and method</h2>
                     <div class="space-y-5 text-[#F3E4CE]/85 font-['Nunito'] text-sm md:text-base leading-relaxed">
                         <p>
-                            <strong class="text-white">English translation.</strong> Talal Itani’s <em>Quran in Modern English</em>, used unmodified.
+                            <strong class="text-white">English translation.</strong> M.A.S. Abdel Haleem’s <em>The Qur’an</em> (Oxford World’s Classics), used unmodified. Talal Itani’s <em>Quran in Modern English</em> remains available as a second choice.
                         </p>
                         <p>
                             <strong class="text-white">Arabic recitation.</strong> Audio from <a class="text-[#56A3A6] hover:underline" href="https://everyayah.com" target="_blank" rel="noopener">everyayah.com</a>, with a choice of reciters.
@@ -720,7 +720,7 @@
                                 <span class="material-symbols-outlined text-[#56A3A6] transform group-open:rotate-180 transition-transform" aria-hidden="true">expand_more</span>
                             </summary>
                             <div class="px-6 pb-6 text-white/70 leading-relaxed text-sm font-['Nunito']">
-                                Talal Itani’s <em>Quran in Modern English</em>, used unmodified.
+                                M.A.S. Abdel Haleem’s <em>The Qur’an</em> (Oxford World’s Classics), used unmodified. It is the default for both the text and the English narration. Talal Itani’s <em>Quran in Modern English</em> can be chosen instead, in Settings.
                             </div>
                         </details>
 
@@ -1385,6 +1385,7 @@
                 <div class="bg-white/5 rounded-xl border border-white/10 overflow-hidden">
                     <select id="languageSelect"
                         class="w-full p-4 bg-transparent text-white focus:outline-none focus:bg-white/10 font-['Nunito'] cursor-pointer">
+                        <option value="en-haleem" class="text-gray-900">English (M.A.S. Abdel Haleem)</option>
                         <option value="en" class="text-gray-900">English (Talal Itani)</option>
                         <option value="ur" class="text-gray-900">[BETA] Urdu (Muhammad Junagarhi)</option>
                     </select>
@@ -1706,6 +1707,8 @@
     <script src="js/straight-path-visualizer.js?v=1.4.1"></script>
     <!-- Reading tracker · reports listening seconds to the QF API -->
     <script src="js/reading-tracker.js?v=1.1.1"></script>
+    <!-- After app.js: it wraps loadSurah, which app.js declares. -->
+    <script src="js/narration.js?v=1.0"></script>
 
 </body>
 
