@@ -855,7 +855,10 @@ window.renderWelcomePage = function () {
 
     container.innerHTML = contentToRender;
 
-    document.title = "Thematic Qur’an Audio | Listen, Reflect & Understand";
+    // Must match the static <title> in index.html: a crawler reads the HTML
+    // first and renders second, and two different titles for one page is a
+    // muddled signal.
+    document.title = "Thematic Qur’an — Listen by paragraph, browse by theme";
 
     // Reset Player UI
     if (typeof resetPlayerState === 'function') resetPlayerState();
